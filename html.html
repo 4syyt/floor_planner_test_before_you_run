@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f3">
+  <title>Service Floor — Restaurant Simulator</title>
+  <link rel="stylesheet" href="cs.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Service Floor home">
+        <span class="brand-mark" aria-hidden="true">sf</span>
+        <span>service<span class="brand-light">floor</span></span>
+      </a>
+      <div class="topbar-right">
+        <span class="mode-pill"><span class="mode-dot"></span><span id="modeLabel">BUILD MODE</span></span>
+        <button class="icon-button" id="helpButton" type="button" aria-label="Show help" title="How to use">?</button>
+      </div>
+    </header>
+
+    <section class="intro">
+      <div>
+        <p class="eyebrow">RESTAURANT OPERATIONS SIMULATOR</p>
+        <h1>Make every seat <span>work.</span></h1>
+        <p class="intro-copy">Arrange your floor, run a service, and find out where the flow breaks down.</p>
+      </div>
+      <div class="run-status" id="runStatus" aria-live="polite">
+        <span class="status-icon">✳</span>
+        <span><strong>Ready to design</strong><small>Move the furniture or start service</small></span>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <aside class="sidebar" aria-label="Simulator controls">
+        <section class="panel build-panel">
+          <div class="panel-heading">
+            <div class="step-number">01</div>
+            <div><h2>Floor plan</h2><p>Uploads clear the layout and resize the canvas</p></div>
+          </div>
+          <label class="upload-button" for="floorPlanInput">
+            <span class="upload-icon">↑</span>
+            <span><strong>Upload floor plan</strong><small>PNG, JPG or WEBP</small></span>
+            <input id="floorPlanInput" type="file" accept="image/png,image/jpeg,image/webp">
+          </label>
+          <div class="tool-grid" role="group" aria-label="Build tools">
+            <button class="tool-button active" data-tool="select" type="button"><span class="tool-glyph">↖</span>Select &amp; move</button>
+            <button class="tool-button" data-tool="wall" type="button"><span class="tool-glyph">╱</span>Draw wall</button>
+            <button class="tool-button" data-tool="customerPath" type="button"><span class="tool-glyph customer-glyph">●</span>Customer route</button>
+            <button class="tool-button" data-tool="waiterPath" type="button"><span class="tool-glyph waiter-glyph">●</span>Waiter route</button>
+            <button class="tool-button" data-tool="customerSpawn" type="button"><span class="tool-glyph customer-glyph">↳</span>Customer entrance</button>
+          </div>
+          <div class="furniture-actions">
+            <button id="addTable" class="secondary-button" type="button"><span>＋</span> Add table</button>
+            <button id="addChair" class="secondary-button" type="button"><span>＋</span> Add chair</button>
+            <button id="addDivider" class="secondary-button" type="button"><span>＋</span> Add separator</button>
+            <button id="addWallPlank" class="secondary-button" type="button"><span>＋</span> Add wall plank</button>
+          </div>
+          <div class="selection-actions">
+            <span id="selectionLabel">Nothing selected</span>
+            <div>
+              <button id="rotateButton" class="mini-button" type="button" aria-label="Rotate selected (R)" title="Rotate (R)">↻</button>
+              <button id="deleteButton" class="mini-button danger" type="button" aria-label="Delete selected" title="Delete selected">×</button>
+            </div>
+          </div>
+          <p class="hint" id="toolHint">Use Customer entrance to move the entry point or drag to set the queue direction. Guests stay outside the staff-only counter.</p>
+        </section>
+
+        <section class="panel settings-panel">
+          <div class="panel-heading">
+            <div class="step-number">02</div>
+            <div><h2>Simulation settings</h2><p>Fast-forward and inspect the traffic</p></div>
+          </div>
+          <label class="setting-row">
+            <span><strong>Days to simulate</strong><small>Complete in about 5 seconds</small></span>
+            <span class="number-control"><input id="daysInput" type="number" min="1" max="30" value="7" aria-label="Days to simulate"></span>
+          </label>
+          <label class="setting-row">
+            <span><strong>Customers</strong><small>Total guests across these days</small></span>
+            <span class="number-control"><button type="button" data-step="customers" data-delta="-5" aria-label="Fewer customers">−</button><input id="customersInput" type="number" min="1" max="100" value="24"><button type="button" data-step="customers" data-delta="5" aria-label="More customers">+</button></span>
+          </label>
+          <label class="setting-row">
+            <span><strong>Waiters</strong><small>On the floor</small></span>
+            <span class="number-control"><button type="button" data-step="waiters" data-delta="-1" aria-label="Fewer waiters">−</button><input id="waitersInput" type="number" min="1" max="8" value="2"><button type="button" data-step="waiters" data-delta="1" aria-label="More waiters">+</button></span>
+          </label>
+          <label class="range-row" for="arrivalInput">
+            <span><strong>Arrival spread</strong><output id="arrivalValue">34% of open hours</output></span>
+            <input id="arrivalInput" type="range" min="1" max="10" value="3">
+            <span class="range-labels"><span>Short rush</span><span>Spread out</span></span>
+          </label>
+          <label class="range-row" for="diningInput">
+            <span><strong>Dining time</strong><output id="diningValue">18 sec</output></span>
+            <input id="diningInput" type="range" min="8" max="60" value="18">
+            <span class="range-labels"><span>Quick bite</span><span>Long meal</span></span>
+          </label>
+          <button id="playButton" class="play-button" type="button"><span>▶</span> Start service</button>
+          <button id="restartButton" class="restart-button" type="button" hidden>↻ &nbsp; Run it again</button>
+        </section>
+      </aside>
+
+      <section class="floor-panel" aria-label="Restaurant floor plan">
+        <div class="floor-toolbar">
+          <div class="floor-title"><span class="floor-live-dot" id="liveDot"></span><div><strong id="floorTitle">DINING ROOM</strong><small id="floorSubtitle">BUILD YOUR LAYOUT</small></div></div>
+          <div class="floor-tools-right">
+            <button id="clearPathsButton" class="text-button" type="button">Clear routes</button>
+            <span class="floor-separator"></span>
+            <button id="zoomOut" class="zoom-button" type="button" aria-label="Zoom out">−</button><span id="zoomLabel" class="zoom-label">100%</span><button id="zoomIn" class="zoom-button" type="button" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="floorCanvas" width="1000" height="650" aria-label="Interactive restaurant floor plan"></canvas>
+          <div class="canvas-empty-message" id="canvasMessage"><span>✳</span><strong>Your floor, your rules.</strong><small>Add furniture or upload a floor plan to get started.</small></div>
+          <div class="canvas-overlay" id="canvasOverlay" hidden>
+            <span class="overlay-dot"></span><span id="overlayText">DAY 1/7 · NIGHT</span><span class="overlay-divider"></span><span id="elapsedLabel">00:00</span><span class="overlay-divider"></span><span id="speedLabel">×1</span>
+          </div>
+        </div>
+        <div class="floor-footer">
+          <div class="legend">
+            <span><i class="legend-dot customer-dot"></i>Customer</span>
+            <span><i class="legend-dot waiter-dot"></i>Waiter</span>
+            <span><i class="legend-table"></i>Table</span>
+            <span><i class="legend-chair"></i>Chair</span>
+            <span><i class="legend-square"></i>Counter</span>
+            <span><i class="legend-divider"></i>Separator</span>
+            <span><i class="legend-wall"></i>Wall plank</span>
+          </div>
+          <label class="heat-toggle"><input id="heatToggle" type="checkbox"><span class="toggle-track"></span><span>Traffic heatmap</span></label>
+        </div>
+        <div class="heat-legend" id="heatLegend" hidden>
+          <span>LOW</span><i class="heat-blue"></i><i class="heat-green"></i><i class="heat-yellow"></i><i class="heat-red"></i><span>JAM</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="results-section" id="resultsSection" aria-live="polite" hidden>
+      <div class="results-heading"><div><p class="eyebrow">SERVICE REPORT</p><h2>How did the floor flow?</h2></div><span id="resultDuration" class="duration-badge">00:00 SERVICE</span></div>
+      <div class="results-grid">
+        <article class="result-card served-card"><span class="result-icon">✓</span><small>GUESTS SERVED</small><strong id="servedResult">0 <em>/ 24</em></strong><p id="servedNote">Guests made it through service</p></article>
+        <article class="result-card wait-card"><span class="result-icon">◷</span><small>AVERAGE WAIT</small><strong id="waitResult">0 <em>sec</em></strong><p>From arrival to being seated</p></article>
+        <article class="result-card jam-card"><span class="result-icon">⌁</span><small>BUSIEST SPOT</small><strong id="jamResult">—</strong><p id="jamNote">No traffic data yet</p></article>
+      </div>
+      <p class="results-footnote"><span>✳</span> Adjust the layout and run it again to improve your service.</p>
+    </section>
+    <footer class="page-footer"><span>Service Floor <span class="footer-separator">/</span> Restaurant simulator</span><span>Design a better service.</span></footer>
+  </main>
+
+  <dialog id="helpDialog" class="help-dialog">
+    <button id="closeHelp" class="dialog-close" type="button" aria-label="Close help">×</button>
+    <p class="eyebrow">QUICK GUIDE</p><h2>Plan the room.<br>Run the rush.</h2>
+    <div class="help-steps">
+      <p><b>01</b><span><strong>Build your floor</strong>Place movable round tables and dark chairs in the customer area. The central counter workspace is staff-only.</span></p>
+      <p><b>02</b><span><strong>Guide the flow</strong>Place the customer entrance and drag to set its queue direction. Set customer and staff route waypoints; everyone routes around furniture and walls.</span></p>
+      <p><b>03</b><span><strong>Start service</strong>Set your rush, hit play, and watch for bottlenecks. The heatmap shows where traffic builds up.</span></p>
+    </div>
+    <button id="gotItButton" class="play-button" type="button">Got it</button>
+  </dialog>
+  <script src="js.js"></script>
+</body>
+</html>
